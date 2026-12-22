@@ -5,12 +5,15 @@ Env:
   TIKTOK_CLIENT_KEY     TikTok App Client Key used to refresh the token
   TIKTOK_CLIENT_SECRET  TikTok App Client Secret
   TIKTOK_REFRESH_TOKEN  OAuth2 refresh token
+  TIKTOK_PRIVACY        privacy level (default PUBLIC_TO_EVERYONE; must be in creator_info options)
+  TIKTOK_BRAND_ORGANIC  "0" to turn off the "Promotional content" disclosure (default on)
 
 The TikTok app must pass the Content Posting API audit before it can publish with
 ``PUBLIC_TO_EVERYONE``. This module never falls back to Inbox drafts or private posts.
 """
 import logging
 import os
+import time
 from pathlib import Path
 
 import requests
@@ -43,6 +46,11 @@ def get_valid_access_token() -> str:
         data = response.json() if response.content else {}
         if response.status_code == 200 and "access_token" in data:
             log.info("Refreshed TikTok access token successfully")
+            if data.get("refresh_token") and data["refresh_token"] != refresh_token:
+                log.warning(
+                    "TikTok returned a new refresh token; update the TIKTOK_REFRESH_TOKEN secret "
+                    "from the yuk.az/tiktok panel before the old one expires"
+                )
             return data["access_token"]
         log.warning(
             "TikTok token refresh failed (%s: %s), trying TIKTOK_ACCESS_TOKEN",
@@ -76,6 +84,47 @@ def _upload_chunks(upload_url: str, video: Path) -> None:
         )
 
 
+def _creator_info(headers: dict) -> dict:
+    """Query creator_info (required by TikTok before every Direct Post)."""
+    response = requests.post(
+        f"{TIKTOK_API}/post/publish/creator_info/query/",
+        headers=headers,
+        json={},
+        timeout=30,
+    )
+    data = response.json() if response.content else {}
+    error = data.get("error") or {}
+    if response.status_code != 200 or error.get("code", "ok") != "ok":
+        raise TikTokError(
+            f"TikTok creator_info failed ({response.status_code}, {error.get('code')}): "
+            f"{error.get('message') or data}"
+        )
+    return data.get("data") or {}
+
+
+def _wait_for_publish(headers: dict, publish_id: str, timeout_s: int = 300) -> str:
+    """Poll publish status until TikTok finishes processing the upload."""
+    deadline = time.time() + timeout_s
+    status = "UNKNOWN"
+    while time.time() < deadline:
+        response = requests.post(
+            f"{TIKTOK_API}/post/publish/status/fetch/",
+            headers=headers,
+            json={"publish_id": publish_id},
+            timeout=30,
+        )
+        data = response.json() if response.content else {}
+        status = (data.get("data") or {}).get("status", "UNKNOWN")
+        if status == "PUBLISH_COMPLETE":
+            return status
+        if status == "FAILED":
+            reason = (data.get("data") or {}).get("fail_reason", "")
+            raise TikTokError(f"TikTok publish failed: {reason or data}")
+        time.sleep(5)
+    log.warning("TikTok publish status still %s after %ss", status, timeout_s)
+    return status
+
+
 def publish_tiktok(
     video: Path,
     caption: str,
@@ -90,13 +139,32 @@ def publish_tiktok(
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json; charset=UTF-8",
     }
+
+    creator = _creator_info(headers)
+    privacy = os.environ.get("TIKTOK_PRIVACY", "PUBLIC_TO_EVERYONE").strip() or "PUBLIC_TO_EVERYONE"
+    options = creator.get("privacy_level_options") or []
+    if options and privacy not in options:
+        raise TikTokError(
+            f"TikTok privacy level {privacy} is not allowed for this account (allowed: {options})"
+        )
+    max_duration = creator.get("max_video_post_duration_sec")
+    log.info(
+        "TikTok creator: @%s, privacy=%s, max duration=%ss",
+        creator.get("creator_username"),
+        privacy,
+        max_duration,
+    )
+
     payload = {
         "post_info": {
             "title": (caption or "")[:2200],
-            "privacy_level": "PUBLIC_TO_EVERYONE",
-            "disable_duet": False,
-            "disable_comment": False,
-            "disable_stitch": False,
+            "privacy_level": privacy,
+            "disable_duet": bool(creator.get("duet_disabled")),
+            "disable_comment": bool(creator.get("comment_disabled")),
+            "disable_stitch": bool(creator.get("stitch_disabled")),
+            # Yük.az videos promote our own business -> "Promotional content" label.
+            "brand_organic_toggle": os.environ.get("TIKTOK_BRAND_ORGANIC", "1") != "0",
+            "brand_content_toggle": False,
             "video_cover_timestamp_ms": cover_timestamp_ms,
         },
         "source_info": {
@@ -131,8 +199,10 @@ def publish_tiktok(
     upload_url = data["data"]["upload_url"]
     publish_id = data["data"].get("publish_id")
     _upload_chunks(upload_url, video)
+    status = _wait_for_publish(headers, publish_id) if publish_id else "UNKNOWN"
     return {
         "id": publish_id,
-        "mode": "direct_post (PUBLIC_TO_EVERYONE)",
+        "status": status,
+        "mode": f"direct_post ({privacy})",
         "permalink": "https://www.tiktok.com/@yuk.az",
     }
