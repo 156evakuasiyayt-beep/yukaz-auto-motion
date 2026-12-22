@@ -102,5 +102,15 @@ Tələblər: Python 3.12, Node.js 22+, FFmpeg.
 - Facebook Reels üçün xüsusi cover qoyma "best effort" rejimindədir: alınmasa, video yenə paylaşılır.
 - GitHub cron bəzən 5–15 dəqiqə gecikə bilər. Ona görə video 08:00-da hazırlanır və paylaşım 09:00-dadır.
 
-## TikTok (2-ci mərhələ)
-TikTok paylaşımı yalnız OAuth2 tokenləri (`TIKTOK_ACCESS_TOKEN` və ya refresh-token konfiqurasiyası) ilə Content Posting API üzərindən edilir. Kod sessiya cookie-si, brauzer avtomatlaşdırması, şəxsi post və **qaralama (inbox)** istifadə etmir. Açıq paylaşım üçün [developers.tiktok.com](https://developers.tiktok.com)-da tətbiqin Content Posting API auditini tamamlamaq lazımdır; audit olmadan TikTok-un qaytardığı 403 workflow-u uğursuz edəcək və növbəti cəhddə Instagram/Facebook təkrarlanmayacaq.
+## TikTok
+TikTok paylaşımı yalnız OAuth2 tokenləri ilə Content Posting API (Direct Post) üzərindən edilir. Kod sessiya cookie-si, brauzer avtomatlaşdırması və qaralama (inbox) istifadə etmir.
+
+- TikTok app: **YukAz Auto Poster** (developers.tiktok.com). Audit-ə 22.12.2026-da göndərilib. Təsdiqə qədər TikTok 403 `unaudited_client…` qaytarır, Instagram/Facebook isə normal paylaşılır.
+- Token panel: **https://yuk.az/tiktok/** (yalnız WP admin). Hesabı qoşmaq, əl ilə paylaşmaq və refresh token-i götürmək üçündür.
+- Hər paylaşımdan əvvəl `creator_info` sorğulanır. Görünürlük `TIKTOK_PRIVACY` (defolt `PUBLIC_TO_EVERYONE`) ilə təyin olunur, şərh/duet/stitch hesabın ayarlarına uyğunlaşdırılır, video "Promotional content" kimi işarələnir (`TIKTOK_BRAND_ORGANIC=0` söndürür). Yükləmədən sonra status `PUBLISH_COMPLETE` olana qədər yoxlanılır.
+
+### Audit təsdiqləndikdən sonra (bir dəfəlik)
+1. developers.tiktok.com → YukAz Auto Poster → **Production** Client key və Client secret.
+2. yuk.az/tiktok → **Açarları dəyiş** → Production açarlarını yazın → **TikTok ilə qoşul**.
+3. Paneldə **GitHub üçün refresh token**-i kopyalayın.
+4. Repo → Settings → Secrets: `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN` yeniləyin.
