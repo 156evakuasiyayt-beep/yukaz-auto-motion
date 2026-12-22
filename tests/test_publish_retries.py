@@ -125,6 +125,11 @@ class PublishRetryTests(unittest.TestCase):
             with (
                 mock.patch.dict(tiktok.os.environ, {"TIKTOK_SESSION_ID": "legacy-cookie"}, clear=False),
                 mock.patch.object(tiktok, "get_valid_access_token", return_value="token"),
+                mock.patch.object(
+                    tiktok,
+                    "_creator_info",
+                    return_value={"privacy_level_options": ["PUBLIC_TO_EVERYONE", "SELF_ONLY"]},
+                ),
                 mock.patch.object(tiktok.requests, "post", return_value=Response()) as post,
             ):
                 with self.assertRaisesRegex(tiktok.TikTokError, "Content Posting API audit"):
