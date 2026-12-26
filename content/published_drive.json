@@ -464,6 +464,22 @@
           "error": "TikTok public direct post init failed (403, unaudited_client_can_only_post_to_private_accounts): Please review our integration guidelines at https://developers.tiktok.com/doc/content-sharing-guidelines/. TikTok app must pass the Content Posting API audit before public posting is allowed."
         }
       }
+    },
+    "2026-12-26": {
+      "last_attempt_at": "2026-12-26T16:54:14.799419+04:00",
+      "results": {
+        "instagram": {
+          "id": "18225446170358536",
+          "permalink": "https://www.instagram.com/reel/DhaZc6zBDe2/"
+        },
+        "facebook": {
+          "id": "2804222069980708",
+          "permalink": "https://www.facebook.com/reel/2804222069980708"
+        },
+        "tiktok": {
+          "error": "TikTok public direct post init failed (403, unaudited_client_can_only_post_to_private_accounts): Please review our integration guidelines at https://developers.tiktok.com/doc/content-sharing-guidelines/. TikTok app must pass the Content Posting API audit before public posting is allowed."
+        }
+      }
     }
   }
 }
