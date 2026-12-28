@@ -204,3 +204,27 @@ class PublishRetryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UploadPostTests(unittest.TestCase):
+    def test_upload_post_path_used_when_key_set(self):
+        class Response:
+            status_code = 200
+            content = b"{}"
+
+            @staticmethod
+            def json():
+                return {"success": True, "results": {"tiktok": {"success": True, "url": "https://www.tiktok.com/@yuk.az/video/1"}}}
+
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as tmp:
+            video = Path(tmp) / "video.mp4"
+            video.write_bytes(b"video")
+            with (
+                mock.patch.dict(tiktok.os.environ, {"UPLOAD_POST_API_KEY": "k", "UPLOAD_POST_USER": "yukaz"}, clear=False),
+                mock.patch.object(tiktok.requests, "post", return_value=Response()) as post,
+            ):
+                result = tiktok.publish_tiktok(video, "caption")
+            self.assertEqual(1, post.call_count)
+            self.assertIn("upload-post.com", post.call_args.args[0])
+            self.assertEqual("PUBLIC_TO_EVERYONE", post.call_args.kwargs["data"]["privacy_level"])
+            self.assertEqual("https://www.tiktok.com/@yuk.az/video/1", result["permalink"])
