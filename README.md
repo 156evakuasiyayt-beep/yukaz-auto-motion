@@ -103,14 +103,16 @@ Tələblər: Python 3.12, Node.js 22+, FFmpeg.
 - GitHub cron bəzən 5–15 dəqiqə gecikə bilər. Ona görə video 08:00-da hazırlanır və paylaşım 09:00-dadır.
 
 ## TikTok
-TikTok paylaşımı yalnız OAuth2 tokenləri ilə Content Posting API (Direct Post) üzərindən edilir. Kod sessiya cookie-si, brauzer avtomatlaşdırması və qaralama (inbox) istifadə etmir.
+TikTok öz daxili app-ımızı ("YukAz Auto Poster") **təsdiqləmədi** (28.12.2026): TikTok yalnız şirkətdaxili istifadə üçün olan app-lara production icazəsi vermir. Ona görə TikTok paylaşımı TikTok-un artıq təsdiqlədiyi **Upload-Post** servisi ilə edilir.
 
-- TikTok app: **YukAz Auto Poster** (developers.tiktok.com). Audit-ə 22.12.2026-da göndərilib. Təsdiqə qədər TikTok 403 `unaudited_client…` qaytarır, Instagram/Facebook isə normal paylaşılır.
-- Token panel: **https://yuk.az/tiktok/** (yalnız WP admin). Hesabı qoşmaq, əl ilə paylaşmaq və refresh token-i götürmək üçündür.
-- Hər paylaşımdan əvvəl `creator_info` sorğulanır. Görünürlük `TIKTOK_PRIVACY` (defolt `PUBLIC_TO_EVERYONE`) ilə təyin olunur, şərh/duet/stitch hesabın ayarlarına uyğunlaşdırılır, video "Promotional content" kimi işarələnir (`TIKTOK_BRAND_ORGANIC=0` söndürür). Yükləmədən sonra status `PUBLISH_COMPLETE` olana qədər yoxlanılır.
+### Quraşdırma (bir dəfəlik)
+1. [app.upload-post.com](https://app.upload-post.com)-da hesab açın və **Basic** planı seçin (TikTok pulsuz planda yoxdur).
+2. **Manage Users** bölməsində `yukaz` adlı profil yaradın və **@yuk.az** TikTok hesabını qoşun.
+3. **API Keys** bölməsində açar yaradın.
+4. Repo → Settings → Secrets and variables → Actions:
+   - Secret `UPLOAD_POST_API_KEY` = açar
+   - (istəyə görə) Variable `UPLOAD_POST_USER` = profil adı (defolt `yukaz`)
 
-### Audit təsdiqləndikdən sonra (bir dəfəlik)
-1. developers.tiktok.com → YukAz Auto Poster → **Production** Client key və Client secret.
-2. yuk.az/tiktok → **Açarları dəyiş** → Production açarlarını yazın → **TikTok ilə qoşul**.
-3. Paneldə **GitHub üçün refresh token**-i kopyalayın.
-4. Repo → Settings → Secrets: `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN` yeniləyin.
+`UPLOAD_POST_API_KEY` varsa, video Upload-Post vasitəsilə paylaşılır, yoxdursa köhnə TikTok OAuth yolu işləyir. Görünürlük `TIKTOK_PRIVACY` ilə təyin olunur (defolt `PUBLIC_TO_EVERYONE`). Video "Promotional content" kimi işarələnir; bunu `TIKTOK_BRAND_ORGANIC=0` söndürür. Limit: hər hesaba gündə 15 post.
+
+`yuk.az/tiktok/` panelini (WP admin) əl ilə paylaşmaq və ya qaralamaya göndərmək üçün saxlamaq olar. Hazırda Sandbox açarları ilə işləyir.
