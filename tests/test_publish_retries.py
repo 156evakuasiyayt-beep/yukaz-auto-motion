@@ -228,3 +228,29 @@ class UploadPostTests(unittest.TestCase):
             self.assertIn("upload-post.com", post.call_args.args[0])
             self.assertEqual("PUBLIC_TO_EVERYONE", post.call_args.kwargs["data"]["privacy_level"])
             self.assertEqual("https://www.tiktok.com/@yuk.az/video/1", result["permalink"])
+
+
+class DraftModeTests(unittest.TestCase):
+    def test_draft_mode_uses_inbox(self):
+        class Response:
+            status_code = 200
+            content = b"{}"
+
+            @staticmethod
+            def json():
+                return {"data": {"publish_id": "p1", "upload_url": "https://up"}, "error": {"code": "ok"}}
+
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as tmp:
+            video = Path(tmp) / "video.mp4"
+            video.write_bytes(b"video")
+            env = {"TIKTOK_MODE": "draft", "UPLOAD_POST_API_KEY": ""}
+            with (
+                mock.patch.dict(tiktok.os.environ, env, clear=False),
+                mock.patch.object(tiktok, "get_valid_access_token", return_value="token"),
+                mock.patch.object(tiktok, "_upload_chunks") as up,
+                mock.patch.object(tiktok.requests, "post", return_value=Response()) as post,
+            ):
+                result = tiktok.publish_tiktok(video, "caption")
+            self.assertIn("/inbox/", post.call_args.args[0])
+            up.assert_called_once()
+            self.assertEqual("inbox_draft", result["mode"])
