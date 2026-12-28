@@ -5,6 +5,7 @@ Env:
   TIKTOK_CLIENT_KEY     TikTok App Client Key used to refresh the token
   TIKTOK_CLIENT_SECRET  TikTok App Client Secret
   TIKTOK_REFRESH_TOKEN  OAuth2 refresh token
+  TIKTOK_MODE           "draft" = free mode: send to TikTok inbox drafts (Sandbox app OK)
   UPLOAD_POST_API_KEY   if set, posts through Upload-Post (audited TikTok partner) instead
   UPLOAD_POST_USER      Upload-Post profile name (default "yukaz")
   TIKTOK_PRIVACY        privacy level (default PUBLIC_TO_EVERYONE; must be in creator_info options)
@@ -130,6 +131,45 @@ def _wait_for_publish(headers: dict, publish_id: str, timeout_s: int = 300) -> s
 UPLOAD_POST_API = "https://api.upload-post.com/api"
 
 
+def _upload_draft(video: Path) -> dict:
+    """Free mode (TIKTOK_MODE=draft): send the video to the account's TikTok inbox.
+
+    Works with an unaudited/Sandbox app. The creator opens the TikTok app notification
+    and taps Post to publish it.
+    """
+    token = get_valid_access_token()
+    size = video.stat().st_size
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json; charset=UTF-8",
+    }
+    response = requests.post(
+        f"{TIKTOK_API}/post/publish/inbox/video/init/",
+        headers=headers,
+        json={"source_info": {
+            "source": "FILE_UPLOAD",
+            "video_size": size,
+            "chunk_size": size,
+            "total_chunk_count": 1,
+        }},
+        timeout=60,
+    )
+    data = response.json() if response.content else {}
+    error = data.get("error") or {}
+    if response.status_code != 200 or error.get("code", "ok") != "ok":
+        raise TikTokError(
+            f"TikTok draft upload init failed ({response.status_code}, {error.get('code')}): "
+            f"{error.get('message') or data}"
+        )
+    _upload_chunks(data["data"]["upload_url"], video)
+    return {
+        "id": data["data"].get("publish_id"),
+        "mode": "inbox_draft",
+        "permalink": "https://www.tiktok.com/@yuk.az",
+        "note": "TikTok tətbiqində bildirişi açıb Paylaş basın",
+    }
+
+
 def _publish_via_upload_post(video: Path, caption: str, cover_timestamp_ms: int) -> dict:
     """Publish through Upload-Post (an audited TikTok partner app).
 
@@ -180,6 +220,9 @@ def publish_tiktok(
 
     if os.environ.get("UPLOAD_POST_API_KEY", "").strip():
         return _publish_via_upload_post(video, caption, cover_timestamp_ms)
+
+    if os.environ.get("TIKTOK_MODE", "").strip().lower() == "draft":
+        return _upload_draft(video)
 
     token = get_valid_access_token()
     size = video.stat().st_size

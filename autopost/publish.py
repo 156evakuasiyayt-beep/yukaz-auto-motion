@@ -26,7 +26,10 @@ def _is_successful_result(result: object) -> bool:
         bool(result.get("id"))
         and "error" not in result
         and "skipped" not in result
-        and result.get("mode") != "inbox_draft"
+        and (
+            result.get("mode") != "inbox_draft"
+            or os.environ.get("TIKTOK_MODE", "").strip().lower() == "draft"
+        )
     )
 
 
