@@ -5,6 +5,8 @@ Env:
   TIKTOK_CLIENT_KEY     TikTok App Client Key used to refresh the token
   TIKTOK_CLIENT_SECRET  TikTok App Client Secret
   TIKTOK_REFRESH_TOKEN  OAuth2 refresh token
+  UPLOAD_POST_API_KEY   if set, posts through Upload-Post (audited TikTok partner) instead
+  UPLOAD_POST_USER      Upload-Post profile name (default "yukaz")
   TIKTOK_PRIVACY        privacy level (default PUBLIC_TO_EVERYONE; must be in creator_info options)
   TIKTOK_BRAND_ORGANIC  "0" to turn off the "Promotional content" disclosure (default on)
 
@@ -125,6 +127,49 @@ def _wait_for_publish(headers: dict, publish_id: str, timeout_s: int = 300) -> s
     return status
 
 
+UPLOAD_POST_API = "https://api.upload-post.com/api"
+
+
+def _publish_via_upload_post(video: Path, caption: str, cover_timestamp_ms: int) -> dict:
+    """Publish through Upload-Post (an audited TikTok partner app).
+
+    Env: UPLOAD_POST_API_KEY (required), UPLOAD_POST_USER (profile name, default "yukaz").
+    """
+    api_key = os.environ["UPLOAD_POST_API_KEY"].strip()
+    user = os.environ.get("UPLOAD_POST_USER", "yukaz").strip() or "yukaz"
+    privacy = os.environ.get("TIKTOK_PRIVACY", "PUBLIC_TO_EVERYONE").strip() or "PUBLIC_TO_EVERYONE"
+    form = {
+        "user": user,
+        "platform[]": "tiktok",
+        "tiktok_title": (caption or "")[:2200],
+        "privacy_level": privacy,
+        "brand_organic_toggle": "true" if os.environ.get("TIKTOK_BRAND_ORGANIC", "1") != "0" else "false",
+        "cover_timestamp": str(cover_timestamp_ms),
+        "post_mode": "DIRECT_POST",
+    }
+    with video.open("rb") as video_file:
+        response = requests.post(
+            f"{UPLOAD_POST_API}/upload",
+            headers={"Authorization": f"Apikey {api_key}"},
+            data=form,
+            files={"video": (video.name, video_file, "video/mp4")},
+            timeout=900,
+        )
+    data = response.json() if response.content else {}
+    tiktok_result = (data.get("results") or {}).get("tiktok") or {}
+    if response.status_code != 200 or not data.get("success") or tiktok_result.get("success") is False:
+        raise TikTokError(
+            f"Upload-Post TikTok publish failed ({response.status_code}): "
+            f"{tiktok_result.get('error') or data.get('message') or data.get('error') or data}"
+        )
+    url = tiktok_result.get("url") or "https://www.tiktok.com/@yuk.az"
+    return {
+        "id": tiktok_result.get("publish_id") or tiktok_result.get("id") or data.get("request_id") or url,
+        "mode": f"upload_post_direct_post ({privacy})",
+        "permalink": url,
+    }
+
+
 def publish_tiktok(
     video: Path,
     caption: str,
@@ -132,6 +177,9 @@ def publish_tiktok(
     cover_timestamp_ms: int = 1000,
 ) -> dict:
     del cover  # TikTok API uses a video-frame timestamp for the cover.
+
+    if os.environ.get("UPLOAD_POST_API_KEY", "").strip():
+        return _publish_via_upload_post(video, caption, cover_timestamp_ms)
 
     token = get_valid_access_token()
     size = video.stat().st_size
