@@ -6,7 +6,8 @@
     "2026-10-29",
     "2026-10-30",
     "2026-10-31",
-    "2026-11-02"
+    "2026-11-02",
+    "2026-12-28"
   ],
   "history": {
     "2026-10-26": {
@@ -498,7 +499,7 @@
       }
     },
     "2026-12-28": {
-      "last_attempt_at": "2026-12-28T10:31:03.550106+04:00",
+      "last_attempt_at": "2026-12-28T17:18:47.264398+04:00",
       "results": {
         "instagram": {
           "id": "17871453843678059",
@@ -509,9 +510,13 @@
           "permalink": "https://www.facebook.com/reel/1694921118836932"
         },
         "tiktok": {
-          "error": "TikTok public direct post init failed (403, unaudited_client_can_only_post_to_private_accounts): Please review our integration guidelines at https://developers.tiktok.com/doc/content-sharing-guidelines/. TikTok app must pass the Content Posting API audit before public posting is allowed."
+          "id": "v_inbox_file~v2.7724343301054433298",
+          "mode": "inbox_draft",
+          "permalink": "https://www.tiktok.com/@yuk.az",
+          "note": "TikTok tətbiqində bildirişi açıb Paylaş basın"
         }
-      }
+      },
+      "published_at": "2026-12-28T17:18:47.264398+04:00"
     }
   }
 }
