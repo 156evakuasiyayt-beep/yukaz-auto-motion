@@ -105,6 +105,11 @@ Tələblər: Python 3.12, Node.js 22+, FFmpeg.
 ## TikTok
 TikTok öz daxili app-ımızı ("YukAz Auto Poster") **təsdiqləmədi** (28.12.2026): TikTok yalnız şirkətdaxili istifadə üçün olan app-lara production icazəsi vermir. Ona görə TikTok paylaşımı TikTok-un artıq təsdiqlədiyi **Upload-Post** servisi ilə edilir.
 
+### Pulsuz rejim: qaralama (hazırda aktiv)
+Repo Variables-da `TIKTOK_MODE` = `draft` olanda video hər gün **@yuk.az-ın TikTok qaralamalarına** göndərilir (Sandbox app ilə, pulsuz). TikTok tətbiqində bildirişi açıb **Paylaş** basmaq kifayətdir.
+Secrets: `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` (Sandbox açarları), `TIKTOK_REFRESH_TOKEN` (yuk.az/tiktok → Ayarlar). Refresh token 1 il keçərlidir; bitəndə paneldə yenidən qoşulub yeniləyin.
+
+### Pullu rejim: tam avtomatik (Upload-Post)
 ### Quraşdırma (bir dəfəlik)
 1. [app.upload-post.com](https://app.upload-post.com)-da hesab açın və **Basic** planı seçin (TikTok pulsuz planda yoxdur).
 2. **Manage Users** bölməsində `yukaz` adlı profil yaradın və **@yuk.az** TikTok hesabını qoşun.
