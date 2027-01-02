@@ -11,7 +11,8 @@
     "2026-12-29",
     "2026-12-30",
     "2026-12-31",
-    "2027-01-01"
+    "2027-01-01",
+    "2027-01-02"
   ],
   "history": {
     "2026-10-26": {
@@ -601,6 +602,26 @@
         }
       },
       "published_at": "2027-01-01T18:53:34.425349+04:00"
+    },
+    "2027-01-02": {
+      "last_attempt_at": "2027-01-02T17:33:23.539064+04:00",
+      "results": {
+        "instagram": {
+          "id": "18152778259586103",
+          "permalink": "https://www.instagram.com/reel/DhsffFAMOpN/"
+        },
+        "facebook": {
+          "id": "29704017922592082",
+          "permalink": "https://www.facebook.com/reel/29704017922592082"
+        },
+        "tiktok": {
+          "id": "v_inbox_file~v2.7726202687326521365",
+          "mode": "inbox_draft",
+          "permalink": "https://www.tiktok.com/@yuk.az",
+          "note": "TikTok tətbiqində bildirişi açıb Paylaş basın"
+        }
+      },
+      "published_at": "2027-01-02T17:33:23.539064+04:00"
     }
   }
 }
